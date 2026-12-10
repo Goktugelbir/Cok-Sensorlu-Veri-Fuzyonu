@@ -210,23 +210,13 @@ CT_IVME_SIGMA = 0.5    # IMM içindeki CT modelinin beyaz ivme gürültüsü (m/
 
 
 def tpm_dt(tpm_1s, dt):
-    """1 saniyelik geçiş matrisini dt süresine ölçekler.
+    """İki modelli (CV, CT) 1 saniyelik geçiş matrisini dt süresine ölçekler.
 
     Her modelde kalma olasılığı p_ii(dt) = p_ii^dt olur; çıkış olasılığı diğer
-    modellere 1 saniyelik matristeki oranlarla dağıtılır. dt = 1'de matris
-    aynen geri gelir, dt -> 0'da birim matrise yaklaşır.
+    modele gider. dt = 1'de matris aynen geri gelir, dt -> 0'da birim matrise yaklaşır.
     """
-    if tpm_1s.shape == (2, 2):
-        # İki model: çıkış olasılığı doğrudan diğer modele gider (hızlı yol)
-        a, b = tpm_1s[0, 0] ** dt, tpm_1s[1, 1] ** dt
-        return np.array([[a, 1.0 - a], [1.0 - b, b]])
-    kalma = np.diag(tpm_1s)
-    kalma_dt = kalma ** dt
-    cikis_1s = 1.0 - kalma
-    oran = np.divide(1.0 - kalma_dt, cikis_1s, out=np.zeros_like(kalma), where=cikis_1s > 0)
-    T = tpm_1s * oran[:, None]
-    T[np.diag_indices_from(T)] = kalma_dt
-    return T
+    a, b = tpm_1s[0, 0] ** dt, tpm_1s[1, 1] ** dt
+    return np.array([[a, 1.0 - a], [1.0 - b, b]])
 
 
 class IMM:
@@ -354,11 +344,6 @@ class IMM:
     def P(self):
         """KalmanCV uyumlu kovaryans matrisi (4x4)."""
         return self._P_comb[:4, :4].copy()
-
-    @property
-    def omega(self):
-        """Birleşik dönüş hızı kestirimi (rad/s)."""
-        return float(self._x_comb[4])
 
     @property
     def model_olasiliklari(self):

@@ -82,7 +82,6 @@ class Olcum:
     z: np.ndarray          # ölçülen konum (2,)
     R: np.ndarray          # sensörün beyan ettiği gürültü kovaryansı (2x2)
     etiket: int = None     # konum bildiriminde dost birliğin kimliği
-    kaynak: int = None     # sadece hata ayıklama için: ölçümü üreten gerçek hedef
 
 
 def _icinde(t, pencere):
@@ -197,7 +196,7 @@ def olcumleri_uret(hedefler, senaryo, rng):
                 sigma_nom = _sigma(s, mesafe)
                 z = p + np.array(s.bias) + rng.normal(0, sigma_nom * gurultu, 2)
                 liste.append(Olcum(ad, t, t + gecikme, z, np.eye(2) * sigma_nom ** 2,
-                                   etiket=h.hid if s.sadece_dost else None, kaynak=h.hid))
+                                   etiket=h.hid if s.sadece_dost else None))
 
             # Yanlış alarmlar: sahaya rastgele dağılan arka plan ve karıştırma şeridi
             yanlislar = [rng.uniform(0, SAHA_BOYUTU, 2) for _ in range(rng.poisson(d["yanlis_alarm"]))]

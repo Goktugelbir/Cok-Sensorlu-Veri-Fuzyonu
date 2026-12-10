@@ -44,19 +44,23 @@ for (let i = 0; i < 240 && !hazir; i++) {
 }
 if (!hazir) throw new Error("Sayfa hazır olmadı (veri ya da 3D sahne yüklenemedi)");
 
-// Sahneyi tam ekrana al, arayüz panellerini gizle, başlık katmanını ekle
+// Sahneyi tam ekrana al, arayüz panellerini gizle, başlık katmanını ekle (renkler sayfanın temasından)
 await js(`(() => {
   const s = document.createElement("style");
   s.textContent = \`
     body { overflow: hidden; }
     header, #sol, #sag, #zaman-satir, .gorunum-sec, #orta .not, .sahne-ust { display: none !important; }
-    #sahne-kutu { position: fixed !important; inset: 0; aspect-ratio: auto !important;
+    #sahne-kutu { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important;
                   border-radius: 0 !important; border: 0 !important; z-index: 10; }
-    #kayit-baslik { position: fixed; left: 18px; top: 14px; z-index: 20; color: #e9f0f8;
-                    font: 650 18px system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
-    #kayit-baslik span { display: block; font-weight: 500; font-size: 13.5px; color: #b9c9dc; margin-top: 4px; }
-    #kayit-baslik b { color: #ffc44d; font-weight: 600; }\`;
+    #kayit-baslik { position: fixed; left: 14px; top: 12px; z-index: 20; color: var(--metin);
+                    font: 650 17px system-ui, sans-serif; padding: 9px 13px 10px; border-radius: 12px;
+                    background: var(--cam-guclu); border: 1px solid var(--cam-kenar); box-shadow: var(--golge); }
+    #kayit-baslik span { display: block; font-weight: 500; font-size: 13px; color: var(--ikincil); margin-top: 3px; }
+    #kayit-baslik b { color: var(--uyari); font-weight: 650; }\`;
   document.head.appendChild(s);
+  // Kartın cam efekti (backdrop-filter) position: fixed öğeleri kartın içine hapseder;
+  // sahne kutusu bu yüzden doğrudan gövdeye taşınır
+  document.body.appendChild(document.getElementById("sahne-kutu"));
   const b = document.createElement("div"); b.id = "kayit-baslik"; document.body.appendChild(b);
   window.sahne3d.kayitModu(true);
   return true;
@@ -77,3 +81,11 @@ for (let t = ayar.t0; t <= ayar.t1 + 1e-9; t += ayar.adim, n++) {
 }
 console.log(`${n} kare kaydedildi`);
 ws.close();
+
+// Tarayıcıyı protokolle kapat: Edge/Chrome'un ana süreci yardımcı süreçlerini devredip erken çıkabildiği
+// için süreç kimliğinden kapatmak yetmez, aksi hâlde görünmez tarayıcı arkada açık kalır
+const surum = await (await fetch(`http://127.0.0.1:${ayar.port}/json/version`)).json();
+const tws = new WebSocket(surum.webSocketDebuggerUrl);
+await new Promise((tamam, hata) => { tws.onopen = tamam; tws.onerror = hata; });
+tws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+await bekle(500);

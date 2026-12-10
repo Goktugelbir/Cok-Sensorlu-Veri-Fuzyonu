@@ -5,13 +5,29 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const RENK = {
-  arka: 0x07111f, zemin: 0x0a1626, saha: 0x0d1d31, izgaraAna: 0x1f3d60, izgaraInce: 0x132840,
-  sinir: 0x3d77b8, direk: 0x9fb3c8, kapali: 0x5a6675,
-  radar: 0xff8a4c, kamera: 0x2fd39a, konum: 0x9a86ff,
-  dost: 0x4c9bff, dusman: 0xff5a5a, gercek: 0xe3eaf3, rota: 0x6f8199,
-  donus: 0xffc44d, karistirma: 0xff3b3b, sis: 0xd5dee8,
+// Sayfanın açık/koyu temasıyla uyumlu iki renk takımı (index.html'deki CSS değişkenleriyle eşleşir)
+const TEMALAR = {
+  koyu: {
+    arka: 0x000000, zemin: 0x030405, saha: 0x07090c, izgaraAna: 0x1b2535, izgaraInce: 0x0d1219,
+    sinir: 0x2a78d6, direk: 0x9aa3ad, kapali: 0x4b5159,
+    radar: 0xff8a4c, kamera: 0x2fd39a, konum: 0x9a86ff,
+    dost: 0x4c9bff, dusman: 0xff5a5a, gercek: 0xe6e9ee, rota: 0x5c6673,
+    donus: 0xffc44d, karistirma: 0xff3b3b, sis: 0xd5dee8,
+    hedefIsik: 0x223344, golge: 0.45, yazi: "#5b636e", kuzey: "#6eaaf6",
+    gokIsik: 0xbcd4ff, yerIsik: 0x05070a, gokGuc: 1.2, gunesGuc: 1.6, sisUzak: 46000,
+  },
+  acik: {
+    arka: 0xf4f6f5, zemin: 0xe8ecea, saha: 0xffffff, izgaraAna: 0xc6d0cb, izgaraInce: 0xe4e9e6,
+    sinir: 0x12a150, direk: 0x6b7280, kapali: 0xa3aab0,
+    radar: 0xee6a2f, kamera: 0x0f9f8f, konum: 0x5b47c9,
+    dost: 0x2a78d6, dusman: 0xe0393e, gercek: 0x3a4240, rota: 0x9aa5a0,
+    donus: 0xd9930a, karistirma: 0xe02424, sis: 0x8f9a9f,
+    hedefIsik: 0x000000, golge: 0.16, yazi: "#97a09b", kuzey: "#0d8a43",
+    gokIsik: 0xffffff, yerIsik: 0xd9e0dc, gokGuc: 1.7, gunesGuc: 1.3, sisUzak: 52000,
+  },
 };
+let temaAdi = "koyu";
+const RENK = { ...TEMALAR.koyu };
 const HAVA_IRTIFA = 450;          // hava araçlarının görsel yüksekliği (m)
 const DIREK = { radar: 260, kamera: 160 };
 const OLCUM_PENCERE = 3, IZ_KUYRUK = 60;   // 3D'de iz şeridi 60 s geriye uzanır
@@ -49,7 +65,7 @@ function sisDokusu() {
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
-function yaziSprite(metin, renk = "#7f9bbd", genislik = 520) {
+function yaziSprite(metin, renk = RENK.yazi, genislik = 520) {
   const c = document.createElement("canvas"); c.width = 256; c.height = 128;
   const g = c.getContext("2d");
   g.font = "600 56px system-ui, sans-serif"; g.fillStyle = renk;
@@ -71,6 +87,7 @@ function kur(hedefKutu) {
 
   sahne = new THREE.Scene();
   sahne.background = new THREE.Color(RENK.arka);
+  sahne.fog = new THREE.Fog(RENK.arka, 22000, RENK.sisUzak);
   kamera = new THREE.PerspectiveCamera(45, 1, 10, 90000);
   kamera.position.copy(BASLANGIC_KAMERA);
   kontrol = new OrbitControls(kamera, renderer.domElement);
@@ -78,9 +95,9 @@ function kur(hedefKutu) {
   kontrol.maxPolarAngle = Math.PI * 0.47; kontrol.minDistance = 400; kontrol.maxDistance = 32000;
   kontrol.autoRotateSpeed = 0.6;
 
-  sahne.add(new THREE.HemisphereLight(0xbcd4ff, 0x0a1626, 1.2));
-  const gunes = new THREE.DirectionalLight(0xffffff, 1.6); gunes.position.set(4000, 9000, 3000);
-  sahne.add(gunes);
+  nesne.gok = new THREE.HemisphereLight(RENK.gokIsik, RENK.yerIsik, RENK.gokGuc);
+  nesne.gunes = new THREE.DirectionalLight(0xffffff, RENK.gunesGuc); nesne.gunes.position.set(4000, 9000, 3000);
+  sahne.add(nesne.gok, nesne.gunes);
 
   zeminKur();
   nesne.daire = daireDokusu();
@@ -93,6 +110,17 @@ function kur(hedefKutu) {
 }
 
 function zeminKur() {
+  // Zemin nesneleri tek grupta tutulur; tema değişince grup baştan kurulur
+  if (nesne.zeminGrup) {
+    nesne.zeminGrup.traverse(o => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); });
+    sahne.remove(nesne.zeminGrup);
+  }
+  nesne.zeminGrup = new THREE.Group();
+  zeminNesneleri(nesne.zeminGrup);
+  sahne.add(nesne.zeminGrup);
+}
+
+function zeminNesneleri(sahne) {   // "sahne" burada zemin grubudur
   const zemin = new THREE.Mesh(new THREE.PlaneGeometry(18000, 18000),
     new THREE.MeshStandardMaterial({ color: RENK.zemin, roughness: 1 }));
   zemin.rotation.x = -Math.PI / 2; sahne.add(zemin);
@@ -110,7 +138,7 @@ function zeminKur() {
     const a = yaziSprite(`${km} km`); a.position.copy(v3(km * 1000, -420, 60)); sahne.add(a);
     if (km > 0) { const b = yaziSprite(`${km} km`); b.position.copy(v3(-520, km * 1000, 60)); sahne.add(b); }
   }
-  const k = yaziSprite("K ↑", "#a9c4e6", 600); k.position.copy(v3(5000, 10550, 80)); sahne.add(k);
+  const k = yaziSprite("K ↑", RENK.kuzey, 600); k.position.copy(v3(5000, 10550, 80)); sahne.add(k);
 }
 
 function sisKur() {
@@ -196,7 +224,7 @@ function sensorleriKur() {
     const halka = new THREE.Mesh(new THREE.RingGeometry(0.988, 1, 160).rotateX(-Math.PI / 2), saydam(RENK[ad], 0.85));
     halka.position.set(p.x, 3, p.z);
     grup.add(direk, bas, halka);
-    const o = { direk, bas, basMalz, halka, h, p };
+    const o = { bas, basMalz, halka, h, p };
     if (ad === "radar") {
       const kubbeGeo = new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2);
       o.kubbe = new THREE.Mesh(kubbeGeo, saydam(RENK.radar, 0.035));
@@ -255,14 +283,14 @@ function hedefleriKur() {
   const rotalar = new THREE.Group(); nesne.rotalar = rotalar;
   for (const h of veri.hedefler) {
     const malz = new THREE.MeshStandardMaterial({ color: RENK.gercek, roughness: 0.45, metalness: 0.2,
-      emissive: 0x334455, emissiveIntensity: 0.6 });
+      emissive: RENK.hedefIsik, emissiveIntensity: 0.6 });
     const model = h.hava ? ihaModeli(malz) : /insan/i.test(h.ad) ? insanModeli(malz) : aracModeli(malz);
     const govde = new THREE.Group(); govde.add(model); grup.add(govde);
     const o = { h, govde, model, irtifa: h.hava ? HAVA_IRTIFA : 0 };
     if (h.hava) {
       o.cizgi = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, -1, 0)]),
         new THREE.LineBasicMaterial({ color: RENK.gercek, transparent: true, opacity: 0.55 }));
-      o.golge = new THREE.Mesh(new THREE.CircleGeometry(80, 24).rotateX(-Math.PI / 2), saydam(0x000000, 0.45));
+      o.golge = new THREE.Mesh(new THREE.CircleGeometry(80, 24).rotateX(-Math.PI / 2), saydam(0x000000, RENK.golge));
       grup.add(o.cizgi, o.golge);
     }
     const noktalar = h.rota.map(([x, y]) => v3(x, y, o.irtifa + 2));
@@ -281,7 +309,7 @@ function karistiriciKur() {
   const malz = new THREE.MeshStandardMaterial({ color: 0x8a2a2a, emissive: RENK.karistirma, emissiveIntensity: 0.4 });
   const direk = new THREE.Mesh(new THREE.CylinderGeometry(18, 40, 160, 10), malz); direk.position.y = 80;
   const anten = new THREE.Mesh(new THREE.OctahedronGeometry(45), malz); anten.position.y = 190;
-  // Yanlış alarmların %70'i karıştırıcı çevresinde ~1.2 km'lik bir bulutta yoğunlaşır
+  // Karıştırıcının çevresindeki yarı saydam kubbe: karıştırma etkinken nabız gibi atar (görsel)
   const bulut = new THREE.Mesh(new THREE.SphereGeometry(1200, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2),
     saydam(RENK.karistirma, 0.0));
   const dalgalar = [0, 1, 2].map(() => {
@@ -329,15 +357,16 @@ function guncelle(d) {
     const g = kare && kare.guven[ad];
     const e = etiket("sensor-" + ad, "sensor");
     e.konum.set(o.p.x, o.h + 420, o.p.z); e.gorunur = katman.etiket;
-    etiketYaz(e, `<b style="color:#${new THREE.Color(RENK[ad]).getHexString()}">${ad === "radar" ? "Radar" : "Kamera"}</b> ${s.etiket}` +
-      (g !== undefined ? ` · güven ${g.toFixed(2)}` : ""));
+    const durumSinif = s.etiket === "KAPALI" ? "kapali" : s.etiket === "açık" ? "acik" : "uyari";
+    etiketYaz(e, `<i style="background:#${new THREE.Color(RENK[ad]).getHexString()}"></i><b>${ad === "radar" ? "Radar" : "Kamera"}</b>` +
+      `<span class="s3-durum ${durumSinif}">${s.etiket}</span>` + (g !== undefined && durumSinif !== "kapali" ? `<span class="s3-sayi">${g.toFixed(2)}</span>` : ""));
   }
   nesne.sisHedef = sd.kamera.etiket === "SİS" ? 1 : 0;
   if (nesne.karistirici) {
     const k = nesne.karistirici; k.etkin = sd.radar.etiket === "KARIŞTIRMA";
     const e = etiket("karistirici", "tehdit");
     e.konum.copy(k.grup.position).setY(300); e.gorunur = katman.etiket;
-    etiketYaz(e, `Karıştırıcı${k.etkin ? " · <b>etkin</b>" : ""}`);
+    etiketYaz(e, `<i></i><b>Karıştırıcı</b>${k.etkin ? `<span class="s3-durum kapali">etkin</span>` : ""}`);
   }
 
   // Gerçek hedefler
@@ -449,8 +478,9 @@ function izleriGuncelle(d) {
       o.seritMesh.geometry = kuyruk.length > 1 ? serit(kuyruk, renk, 70 * olcek) : new THREE.BufferGeometry();
       const e = etiket("iz-" + id, dost ? "dost" : "diger");
       e.konum.set(o.imlec.position.x, 330 * olcek, o.imlec.position.z); e.gorunur = katman.etiket;
-      const model = mu ? (mu[1] > 0.5 ? ` · <span class="donus">dönüş %${Math.round(mu[1] * 100)}</span>` : "") : "";
-      etiketYaz(e, `T${id} ${skor.toFixed(2)} [${sens.map(s => ({ radar: "R", kamera: "K", konum: "B" })[s]).join(",") || "-"}]${model}`);
+      const model = mu ? (mu[1] > 0.5 ? `<span class="donus">dönüş %${Math.round(mu[1] * 100)}</span>` : "") : "";
+      etiketYaz(e, `<i></i><b>T${id}</b><span class="s3-sayi">${skor.toFixed(2)}</span>` +
+        `<span class="s3-sens">${sens.map(s => ({ radar: "R", kamera: "K", konum: "B" })[s]).join(" ") || "–"}</span>${model}`);
     }
   }
   for (const [id, o] of Object.entries(nesne.izler || {})) {
@@ -541,10 +571,30 @@ function kareCiz(simdi) {
   }
 }
 
+// ---------------------------------------------------------------- tema
+function temaAyarla(yeni) {
+  if (!TEMALAR[yeni]) return;
+  const degisti = yeni !== temaAdi;
+  temaAdi = yeni; Object.assign(RENK, TEMALAR[yeni]);
+  if (!renderer || !degisti) return;
+  sahne.background.setHex(RENK.arka);
+  sahne.fog.color.setHex(RENK.arka); sahne.fog.far = RENK.sisUzak;
+  nesne.gok.color.setHex(RENK.gokIsik); nesne.gok.groundColor.setHex(RENK.yerIsik); nesne.gok.intensity = RENK.gokGuc;
+  nesne.gunes.intensity = RENK.gunesGuc;
+  zeminKur();
+  for (const s of nesne.sis) s.material.color.setHex(RENK.sis);
+  // Veriye bağlı nesneler (sensörler, hedefler, izler) yeni renklerle yeniden kurulur
+  if (veri) {
+    const v = veri; veri = null; veriAyarla(v);
+    if (durum) guncelle(durum);
+  }
+  if (gorunur) kareCiz(performance.now());   // tema geçişi yeni görüntüyü hemen yakalasın
+}
+
 // ---------------------------------------------------------------- dış arayüz
 function kameraSifirla() {
   takip = "genel";
-  const sec = document.getElementById("sahneKamera"); if (sec) sec.value = "genel";
+  const sec = document.getElementById("sahneKamera"); if (sec) { sec.value = "genel"; sec._yenile?.(); }
   kontrol.target.set(0, 0, 0); kamera.position.copy(BASLANGIC_KAMERA);
 }
 function takipSec(deger) {
@@ -567,6 +617,7 @@ window.sahne3d = {
   guncelle,
   kameraSifirla,
   takipSec,
+  temaAyarla,
   otomatikDonus(acik) { if (kontrol) kontrol.autoRotate = acik; },
   // Kayıt modu: kare(ms) çağrıldığında sahne o sanal ana göre bir kez çizilir
   kayitModu(acik) { kayit = acik; sanalSaat = 0; sonKare = 0; },

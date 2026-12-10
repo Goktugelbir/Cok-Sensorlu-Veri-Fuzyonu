@@ -1,12 +1,28 @@
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
 venv/
+
+# Editör, işletim sistemi ve yerel araç ayarları
 .idea/
 .vscode/
+.claude/
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# LaTeX ara dosyaları (rapor kaynakları yerelde derlenirse)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+*.fdb_latexmk
+*.fls
 
 # Tek senaryo koşularının çıktıları (python main.py --senaryo ...)
 results/karsilastirma_*.png
@@ -16,9 +32,6 @@ results/nees_*.png
 
 # Bağımsız doğrulama koşusu tek senaryoyla çalıştırılırsa (python main.py --senaryo ... --ilk-seed ...)
 results/dogrulama_seed*_*.*
-
-# GIF aracının (araclar/sahne3d_gif.py) farklı bir çıktı adıyla denemeleri
-results/sahne3d_*.gif
 
 # İndirilen gerçek veri setleri (büyük dosyalar; bkz. veri/README.md)
 veri/*

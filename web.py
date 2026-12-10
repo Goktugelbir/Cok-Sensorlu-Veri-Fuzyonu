@@ -118,6 +118,11 @@ class Isleyici(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass  # terminali sade tut
 
+    def end_headers(self):
+        # Sayfa ve betikler her açılışta yeniden doğrulanır; arayüz güncellenince eski sürüm önbellekte kalmaz
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def _json(self, veri, kod=200):
         govde = json.dumps(veri, ensure_ascii=False).encode("utf-8")
         self.send_response(kod)

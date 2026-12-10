@@ -12,12 +12,29 @@ yerel bir web arayüzünde 2D harita ya da 3D sahne olarak etkileşimli izlenebi
 
 ![3D sahne: karıştırma altında İHA-1'in sert kırılması](results/sahne3d.gif)
 
-*Karıştırma senaryosu, 196-226 s (seed 42), web arayüzünün 3D sahnesi. Radar
-karıştırılıyor ve füzyonun ona güveni düşük (kırmızı kubbe ve parazit
-dalgaları). 210. saniyede İHA-1 12 saniyede 90° sağa kırılıyor; IMM filtresi
-dönüş modeline geçiyor (sarı halka) ve iz kopmadan devam ediyor. Karıştırma
-220. saniyede bitince radarın güveni yeniden yükseliyor. Yükseklik görseldir
-(bkz. [3D sahne](#3d-sahne)).*
+*Karıştırma senaryosu, 196-230 s (seed 42), web arayüzünün 3D sahnesi. Neye
+bakmalı:*
+
+- *Radar karıştırılıyor (kırmızı kubbe ve dalgalar). Füzyon bunu radarın
+  ölçümleri ile izler arasındaki tutarsızlıktan (NIS) kendisi fark ediyor ve
+  radara güvenini ~0.15'e indiriyor; etikette görülür.*
+- *210. saniyede İHA-1 (sağdaki kırmızı iz, T3) 12 saniyede 90° sağa kırılıyor.
+  Radar karıştırıldığı için ölçümler seyrek; IMM dönüşü 218. saniyede fark
+  edip dönüş modeline geçiyor (sarı halka, etikette "dönüş %"). İz kopmuyor ve
+  ID değişmiyor.*
+- *Karıştırma 220. saniyede bitince radarın güveni adım adım yükseliyor
+  (0.15 → ~0.6). İHA-1 228. saniyede düz uçuşa dönünce IMM de düz modele
+  geri geçiyor.*
+
+*Yükseklik görseldir; simülasyon 2 boyutludur (bkz. [3D sahne](#3d-sahne)).*
+
+**İçindekiler:** [Amaç](#amaç) · [Saha ve sensörler](#saha-ve-sensörler) ·
+[Yöntem](#yöntem) · [Kurulum](#kurulum) · [Çalıştırma](#çalıştırma) ·
+[Web arayüzü](#web-arayüzü) · [3D sahne](#3d-sahne) ·
+[Senaryo animasyonları](#senaryo-animasyonları-2d) · [Sonuçlar](#sonuçlar) ·
+[Proje yapısı](#proje-yapısı) · [Ayar parametreleri](#ayar-parametreleri) ·
+[Sınırlamalar](#sınırlamalar) · [Gelecek çalışmalar](#gelecek-çalışmalar) ·
+[Kaynakça](#kaynakça)
 
 > **Kısaca:** Bir sahada hareket eden beş hedefi üç farklı sensör izliyor:
 > uzağı gören ama kaba ölçen bir radar, hassas ama sadece yakını gören bir
@@ -200,12 +217,15 @@ python main.py --hepsi --gif-yok    # animasyonsuz
 python main.py --hepsi --ilk-seed 100 --gif-yok   # bağımsız doğrulama (seed 100-129)
 python -m pytest                    # birim testleri
 python web.py                       # web arayüzü: http://localhost:8000
-python araclar/sahne3d_gif.py       # README'nin başındaki 3D GIF'i yeniden üretir
+python araclar/sahne3d_gif.py                          # README'nin başındaki 3D GIF (karıştırma)
+python araclar/sahne3d_gif.py --senaryo sensor_kaybi   # sensör kaybı 3D GIF'i
 ```
 
 `araclar/sahne3d_gif.py` için Microsoft Edge ya da Google Chrome ve Node.js 22+
 gerekir; araç web arayüzünü görünmez bir tarayıcıda açıp 3D sahneyi kare kare
-çeker (~5 dk).
+çeker (~5 dk). Zaman aralığı, kamera açısı ve alt yazılar her senaryo için
+aracın başındaki `SENARYO_AYAR` sözlüğündedir; `--tema koyu`, `--bas`, `--son`
+ve `--cikti` ile değiştirilebilir.
 
 Çıktılar `results/` klasörüne yazılır: `<senaryo>.gif`, `karsilastirma.png`,
 `ozet.png`, `nees.png`, `sonuclar.json`, `sonuclar.md`. Animasyonlar ve özet figür
@@ -229,15 +249,14 @@ Süre, örnek koşuda her senaryo için ekrana yazdırılır.
 
 ![Web arayüzü](results/web_arayuzu.png)
 
-*Karıştırma senaryosu, t = 150 s: Radar "KARIŞTIRMA" durumunda ve füzyonun
-ona verdiği güven 0.15'e düşmüş. Yanlış alarmlar (turuncu noktalar) haritada
-görünüyor ama sahte ize dönüşmüyor. Tablodaki "güven ağırlıklandırma kapalı"
-satırına göre aynı koşuda güven mekanizması kapatılınca 7 sahte iz oluşuyor;
-satıra tıklanınca bu izler haritada görülebilir. "Anlık izler" panelinde o an
-60°'lik dönüşünü yapan Dost İHA'nın izi (T5) dönüş modelinde (%63), diğer
-izler düz modelde görünüyor. (Ekran görüntüsü önceki
-karıştırma modelinden alınmıştır; yeni modelde sahte tespitler karıştırıcı
-yönündeki şeritte oluşur.)*
+*Karıştırma senaryosu, seed 42, t = 150 s (açık tema). Radar "KARIŞTIRMA"
+durumunda ve füzyonun ona verdiği güven 0.18'e düşmüş. Karıştırıcı yönündeki
+şeritte oluşan sahte tespitler (turuncu noktalar) haritada görünüyor ama sahte
+ize dönüşmüyor. Sağ alttaki tabloya göre aynı koşuda güven mekanizması
+kapatılınca ("Güven kapalı") 44 sahte iz oluşuyor ve GOSPA 21 m'den 142 m'ye
+çıkıyor; satıra tıklanınca bu izler haritada görülür. "Anlık izler" panelinde
+o an dönüş yapan Dost İHA'nın izi (T5) dönüş modelinde (%54), diğer izler düz
+modelde.*
 
 ```bash
 python web.py              # tarayıcıda http://localhost:8000 açılır (Ctrl+C ile durur)
@@ -246,32 +265,47 @@ python web.py --tarayici-acma  # tarayıcıyı otomatik açma
 ```
 
 Sadece Python standart kütüphanesiyle (`http.server`) çalışan yerel bir
-arayüz:
+arayüz; internet bağlantısı gerekmez:
 
-- Senaryo ve seed seçilip **Koştur**'a basılır. Altı konfigürasyon paralel
-  koşturulur (~10 s); sonuçlar önbelleğe alınır.
+- Senaryo kartlarından biri ve seed seçilip **Koştur**'a basılır. Altı
+  konfigürasyon paralel koşturulur (~10 s); sonuçlar önbelleğe alınır.
+- Sağ üstteki düğmeyle **açık** ve **koyu** tema arasında geçilir (2D harita ve
+  3D sahne de temaya uyar). Seçim tarayıcıda saklanır; varsayılan açık temadır.
 - Harita oynat/durdur ve zaman çubuğuyla oynar (boşluk tuşu da çalışır). Gerçek
   rotalar, son 3 saniyenin ham ölçümleri, füzyon izleri ve sensör menzilleri
   ayrı katmanlar olarak açılıp kapatılabilir.
 - Bir izin ucuna gelince ID, dost/diğer bilgisi, güven skoru, IMM model
   olasılıkları (CV / CT), destekleyen sensörler, konum ve hız görünür. "Anlık
   izler" panelinde her izin baskın hareket modeli (Düz / Dönüş) yazar.
-- Sağdaki panel her sensörün anlık durumunu (açık / SİS / KARIŞTIRMA /
-  KAPALI) ve füzyonun ona verdiği güveni gösterir.
+- Sağdaki panel her sensörün anlık durumunu (AÇIK / SİS / KARIŞTIRMA /
+  KAPALI) ve füzyonun ona verdiği güveni gösterir. Kapalı bir sensöre ölçüm
+  gelmediği için güveni donar; panel bunu "ölçüm yok" olarak soluk gösterir.
 - Sonuç tablosunda bir satıra tıklayınca o konfigürasyonun izleri gösterilir.
-  Örneğin "güven ağırlıklandırma kapalı" seçilince karıştırmadaki sahte izler
-  haritada görülür.
+  Her sütunun en iyi değeri vurgulanır. Örneğin "Güven kapalı" seçilince
+  karıştırmadaki sahte izler haritada görülür.
 - Belirli bir an doğrudan açılabilir:
   `http://localhost:8000/#senaryo=karistirma&t=150&konfig=fuzyon_guvensiz`
-  (3D sahne için sonuna `&gorunum=3d` eklenir).
+  (3D sahne için `&gorunum=3d`, tema için `&tema=koyu` ya da `&tema=acik` eklenir).
+
+![Dört senaryoda sensör durumu paneli](results/web_sensor_durumu.png)
+
+*Sensör durumu paneli, seed 42 (alt yazılar rapordaki İngilizce adlarla):
+(a) normal, t = 150 s: bütün sensörler açık ve güvenleri 1. (b) Sis,
+t = 150 s: kameranın beyan etmediği üç kat gürültü NIS'ten fark ediliyor ve
+güveni 0.29'a düşüyor. (c) Karıştırma, t = 150 s: radarın güveni 0.18.
+(d) Sensör kaybı, t = 160 s: radar ve kamera aynı anda kapalı, ölçüm
+gelmediği için güvenleri "ölçüm yok" olarak soluk gösteriliyor; sadece konum
+bildirimi çalışıyor.*
 
 ### 3D sahne
 
 ![3D sahne](results/web_3d.png)
 
-*Karıştırma senaryosu, t = 150 s, 3D sahne: Karıştırıcının çevresinde kırmızı
-parazit bulutu ve genişleyen dalgalar, radarın kubbesi kırmızıya dönmüş ve
-güveni 0.15. Dost İHA'nın izi (T5) dönüş modelinde (%63, sarı halka).*
+*Karıştırma senaryosu, seed 42, t = 150 s, 3D sahne (açık tema). Karıştırıcı
+"ETKİN"; çevresindeki kırmızı kubbe ve genişleyen dalgalar karıştırmayı,
+radarın kırmızıya dönen menzil kubbesi ve 0.18'lik güveni de etkisini
+gösteriyor. Kamera açık ve güveni 1.00. Dost İHA'nın izi (T5) dönüş
+modelinde (%54).*
 
 Haritanın üstündeki **3D sahne** sekmesi aynı koşuyu üç boyutlu gösterir. Zaman
 çubuğu, oynatma, katmanlar ve sonuç tablosundaki konfigürasyon seçimi iki
@@ -294,6 +328,14 @@ görünümde ortaktır.
   seçilen hedefi izleme (ör. İHA-1'in 210. saniyedeki sert kırılması);
   otomatik dönüş.
 
+![Dört senaryonun 3D sahnesi](results/web_3d_senaryolar.png)
+
+*Dört senaryo aynı kamera açısından, seed 42: (a) normal, t = 150 s.
+(b) Sis, t = 150 s: sahaya sis bulutları çökmüş, kameranın menzili daralmış
+ve güveni 0.29. (c) Karıştırma, t = 150 s. (d) Sensör kaybı, t = 160 s: radar
+ve kamera kapalı ve grileşmiş; dost olmayan üç hedefin izleri silinmiş, sadece
+konum bildirimiyle izlenen dost birlikler (T4, T5) kalmış.*
+
 > **Not:** Simülasyon 2 boyutludur. Hava araçlarının yüksekliği (450 m)
 > sadece görseldir ve hiçbir hesaba girmez. Füzyon izleri, kestirimin kendisi
 > 2 boyutlu olduğu için zemin düzleminde çizilir. 3D sahne
@@ -301,21 +343,30 @@ görünümde ortaktır.
 > `web/vendor/` klasöründedir, internet bağlantısı gerekmez. WebGL destekleyen
 > güncel bir tarayıcı gerekir.
 
-README'nin başındaki animasyon bu sahneden `python araclar/sahne3d_gif.py` ile
-üretilir. Araç sahneyi bir kayıt modunda çizer: radar taraması, karıştırıcı
-dalgaları gibi animasyonlar gerçek saat yerine sabit adımlı bir sanal saatle
-ilerler, bu yüzden GIF her üretimde aynı çıkar.
+README'deki 3D animasyonlar (başta karıştırma, [Yorum](#yorum) bölümünde
+sensör kaybı) bu sahneden `python araclar/sahne3d_gif.py` ile üretilir. Araç
+sahneyi bir kayıt modunda çizer: radar taraması, karıştırıcı dalgaları gibi
+animasyonlar gerçek saat yerine sabit adımlı bir sanal saatle ilerler, bu
+yüzden GIF her üretimde aynı çıkar.
 
-## Örnek animasyon
+## Senaryo animasyonları (2D)
 
-![Sis senaryosu](results/sis.gif)
+`python main.py` her senaryo için seed 42 koşusunun tamamını (0-300 s, 3
+saniyede bir kare) 2D harita animasyonu olarak kaydeder.
+
+| Normal | Sis |
+|---|---|
+| ![Normal senaryo](results/normal.gif) | ![Sis senaryosu](results/sis.gif) |
+| Bozulma yok. Radar (turuncu) her hedefi görür ama kaba ölçer; kamera (yeşil) yakındakileri hassas ölçer; konum bildirimi (mor) sadece iki dostu görür. Füzyon izleri hepsini tek resimde birleştirir. | 60. saniyeden sonra kameranın menzil dairesi küçülür ve ölçümleri dağılır. Füzyon kameraya güvenini düşürür, izler radar ve konum bildirimiyle sürer. |
+| **Karıştırma** | **Sensör kaybı** |
+| ![Karıştırma senaryosu](results/karistirma.gif) | ![Sensör kaybı senaryosu](results/sensor_kaybi.gif) |
+| 80-220 s arasında karıştırıcı yönündeki şeritte sahte radar tespitleri belirir. Güveni düşen radarın tespitleri sahte ize dönüşmez. | Radar 100-170 s, kamera 150-230 s, konum bildirimi 200-260 s kapalıdır (noktalı gri daire). 150-170 s arasında dost olmayan hedeflerin izleri kopar ve radar dönünce yeni ID alır. |
 
 Gri çizgiler gerçek rotaları, küçük renkli noktalar son 3 saniyenin ham
 ölçümlerini, kalın çizgiler füzyon izlerini (ID, güven skoru, destekleyen
-sensörler) gösterir. Kesikli daireler sensör menzilleridir; sis altında kamera
-dairesi küçülür, kapalı sensör noktalı gri çizilir. Diğer senaryolar:
-[normal](results/normal.gif) · [karistirma](results/karistirma.gif) ·
-[sensor_kaybi](results/sensor_kaybi.gif)
+sensörler) gösterir; mavi iz dost, kırmızı iz diğer hedeflerdir. Kesikli
+daireler sensör menzilleridir. Alttaki satırlar her sensörün o anki durumunu ve
+füzyonun ona verdiği güveni yazar.
 
 ## Sonuçlar
 
@@ -446,6 +497,17 @@ Tabloyu okurken:
   gelince yeni ID ile başlıyor (her koşuda 3 ID switch). Füzyonun GOSPA'sı da
   bu yüzden en yüksek bu senaryoda (41.1 m).
 
+![3D sahne: sensör kaybında izlerin kopması ve yeni ID ile geri gelmesi](results/sahne3d_sensor_kaybi.gif)
+
+*Sensör kaybı, 146-178 s (seed 42). Radar 100. saniyeden beri kapalı;
+150. saniyede kamera da düşüyor. Dost olmayan üç hedefi (Araç-1, İHA-1, İnsan
+Grubu) gören sensör kalmıyor: izleri (T1-T3) 153. saniyede destekleyen
+sensörünü kaybediyor ve 156. saniyede siliniyor. Dost birlikler (T4, T5) konum
+bildirimiyle izlenmeye devam ediyor. Radar 170. saniyede geri gelince aynı üç
+hedef 173-174. saniyelerde yeni ID'lerle (T53-T55) onaylanıyor; tablodaki 3 ID
+switch budur. İz yeniden bağlama (re-identification) bu açığı kapatabilir
+(bkz. [Gelecek çalışmalar](#gelecek-çalışmalar)).*
+
 ### Filtre tutarlılığı (NEES)
 
 İzlerin konumu doğru olsa bile, filtrenin bildirdiği belirsizlik yanlışsa
@@ -517,8 +579,10 @@ etiket doğruluğu ve filtre tutarlılığı (IMM ANEES 1.81-2.20, CV'de İHA-1 
 ```
 Cok-Sensorlu-Veri-Fuzyonu/
   main.py                  komut satırı, senaryo koşturma, tablo ve grafik üretimi
-  web.py, web/index.html   yerel web arayüzü (http.server + 2D canvas)
+  web.py                   yerel web sunucusu (http.server) ve /api/kos JSON uç noktası
+  web/index.html           arayüz: 2D harita (canvas), paneller, açık/koyu tema
   web/sahne3d.js           3D sahne (three.js)
+  web/favicon.svg          sekme simgesi (logo)
   web/vendor/              three.js r170 ve lisansı (MIT)
   src/saha.py              saha ve hedef rotaları
   src/sensorler.py         sensör modelleri ve senaryo olayları
@@ -529,9 +593,11 @@ Cok-Sensorlu-Veri-Fuzyonu/
   src/tutarlilik.py        filtre tutarlılığı (NEES, ANEES ve %95 kabul bandı)
   src/gorsel.py            GIF animasyon, karşılaştırma ve özet figürleri
   tests/                   pytest birim testleri ve füzyon hattının regresyon testleri
-  araclar/                 3D sahneden README GIF'ini üreten araç (sahne3d_gif.py + cdp_kareler.mjs)
+  araclar/                 3D sahneden README GIF'lerini üreten araç (sahne3d_gif.py + cdp_kareler.mjs)
   .github/workflows/       her push'ta testleri çalıştıran GitHub Actions iş akışı
-  results/                 üretilen çıktılar
+  results/                 üretilen çıktılar ve arayüz ekran görüntüleri
+  docs/                    gerçek veri seti araştırması, veri ihtiyaç tablosu, rapor eklentileri
+  veri/                    indirilecek gerçek veri setleri (sadece README git'te; bkz. veri/README.md)
 ```
 
 ## Varsayımlar ve tasarım kararları

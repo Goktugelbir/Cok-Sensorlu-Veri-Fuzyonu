@@ -92,7 +92,7 @@ demosudur**; gerçek sensör verisi kullanmaz.
 |---|---|---|
 | Araç-1 | diğer | Düz, sabit 10 m/s |
 | İHA-1 | diğer | 22 m/s, uzun sola dönüş ve ardından sağa kırılma |
-| İnsan Grubu | diğer | 1.5 m/s, hafif kıvrımlı |
+| İnsan Grubu | diğer | 1.15 m/s (Moussaïd 2010), hafif kıvrımlı |
 | Dost Araç | **dost** | Düz, hız değiştiren (8 → 16 → 5 m/s) |
 | Dost İHA | **dost** | 18 m/s, 60° dönüş, ardından yavaşlama |
 
@@ -111,8 +111,8 @@ demosudur**; gerçek sensör verisi kullanmaz.
 | Senaryo | Ne oluyor | Simülasyondaki parametreler |
 |---|---|---|
 | Normal | Bozulma yok | — |
-| Sis (60 s'den itibaren) | Kamera bozulur | Menzil ×0.65, gürültü ×3, tespit %50 |
-| Karıştırma (80-220 s) | Radara sahte ölçüm yağar | Gürültü ×4, tespit %70, taramada 8 yanlış alarm (%70'i karıştırıcı çevresinde) |
+| Sis (60 s'den itibaren) | Kamera bozulur | Menzil ×0.65, gürültü ×3, tespit %50 (Johnson tespit olasılığıyla çarpılır) |
+| Karıştırma (80-220 s) | Sabit noktadaki karıştırıcı radarın gürültü tabanını yükseltir | Hedefin yönüne göre J/S, burn-through; karıştırıcı yönündeki şeritte taramada ~6 sahte tespit |
 | Sensör kaybı | Sensörler bir süre kapanır | Radar 100-170 s, kamera 150-230 s, konum bildirimi 200-260 s |
 
 ### Yöntem
@@ -124,8 +124,9 @@ demosudur**; gerçek sensör verisi kullanmaz.
 3. **İz ilişkilendirme:** Mahalanobis kapılama (χ², %99.9) ve optimal atama.
    İz onayı 3 vuruş, silme 2.5 s (aday) ve 6 s (onaylı).
 4. **IMM filtresi:** Sabit hız (CV) ve EKF koordineli dönüş (CT) modelleri.
-   Geçiş matrisi 0.90/0.10, ivme gürültüsü σ = 1 m/s², dönüş hızı
-   belirsizliği σ_ω = 0.3 rad/s ([`src/kalman.py`](../src/kalman.py)).
+   Geçiş matrisi 1 s için 0.99/0.01 (CV) ve 0.10/0.90 (CT), dt'ye göre
+   ölçeklenir; ivme gürültüsü σ = 1.0 (CV) ve 0.5 (CT) m/s², dönüş hızı
+   belirsizliği σ_ω = 0.05 rad/s ([`src/kalman.py`](../src/kalman.py)).
 5. **Sensör güveni (NIS):** Tutarsızlaşan sensörün ölçüm kovaryansı büyütülür
    (tolerans 4).
 6. **İz güven skoru ve kimlik:** Her iz, destekleyen sensörleri ve dost/diğer
@@ -142,7 +143,8 @@ sensörden daha düşük GOSPA veriyor. Sonuç, ayarlamada kullanılmamış ikin
 ### Mevcut sınırlamalar
 
 - Sonuçlar sadece simülasyondan geliyor.
-- Yukarıdaki parametrelerin neredeyse hepsi deneme yanılmayla, elle seçildi.
+- Parametrelerin bir kısmı (yaya hızı, kamera menzili, karıştırma modeli)
+  18 Ekim'de literatüre dayandırıldı (bkz. 5.3); geri kalanı hâlâ elle seçili.
 
 Bu araştırmanın amacı bu iki sınırlamayı gidermek.
 
